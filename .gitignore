@@ -1,0 +1,33 @@
+# Generated data and model artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+/build/
+/dist/
+/_checks/
+/.local_release/
+/cache/
+/runs/
+/data/
+/weights/
+pretrained/*.pth
+pretrained/*.pt
+pretrained/*.safetensors
+pretrained/manifest.json
+pretrained/smoke_metrics.json
+# Host-specific configuration and results
+configs/local.json
+configs/*_local.json
+configs/user.json
+test_metrics.json
+VALIDATION.json
+migration_source_hashes.json
+release_files.json
+# Local editor, credentials and environment files
+.vscode/
+.idea/
+.env
+.env.*
+!.env.example
+.DS_Store

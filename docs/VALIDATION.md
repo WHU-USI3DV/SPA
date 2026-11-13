@@ -1,0 +1,22 @@
+# Validation of the minimal release
+
+Checks performed on 2026-11-13, with PyTorch 2.8.0+cu128 on an RTX 5090:
+
+- Generated training caches from one and two real frames.
+- Completed a warmup optimizer step and a post-warmup joint optimizer step.
+- Evaluated validation frames and reloaded a saved checkpoint in a separate process.
+- Loaded the original paper checkpoint and compared prediction with the research
+  implementation on one validation frame. Maximum observed difference across
+  repeated comparisons: 4.76837158203125e-7 m (tolerance: 1e-5 m).
+- Compared newly generated cache fields with the research cache on one frame.
+  Supervision pools and validity flags matched exactly; maximum segment-coordinate
+  difference was 8.58306884765625e-6 m, and initial range-query difference was
+  1.9073486328125e-6 m. Outlier counts matched; range-envelope differences were
+  at floating-point roundoff level.
+- Verified all 218 tensors in the inference-only checkpoint export are exactly
+  equal to those in the original checkpoint.
+
+These are bounded compatibility checks. Full retraining, full fixed-test evaluation
+of the extracted code, and installation in a fresh environment have not been run.
+The migration used the existing Python 3.9 environment; the package metadata targets
+Python 3.10+. The README's clean-install workflow still needs independent validation.

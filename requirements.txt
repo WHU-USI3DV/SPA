@@ -1,0 +1,9 @@
+numpy
+torch>=2.8
+torchvision
+opencv-python
+imageio
+safetensors
+timm
+einops
+addict

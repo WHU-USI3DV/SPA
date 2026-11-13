@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use SASP, please cite the accompanying manuscript."
+type: software
+title: "SASP: Slope-prior-guided Adaptive Sonar Projection for Underwater Metric Depth Estimation"
+authors:
+  - family-names: Xu
+    given-names: Hang
+    orcid: "https://orcid.org/0009-0004-0577-0116"
+  - family-names: Long
+    given-names: Chen
+  - family-names: Wang
+    given-names: Bing
+  - family-names: Chen
+    given-names: Hao
+  - family-names: Dong
+    given-names: Zhen
+version: 0.1.0
+license: MIT
