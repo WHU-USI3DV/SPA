@@ -1,4 +1,4 @@
-# SASP
+# SPA
 
 **Physical-Prior-guided Camera--Sonar Fusion for Underwater Metric Depth Estimation**
 
