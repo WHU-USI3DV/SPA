@@ -1,10 +1,10 @@
 # SASP
 
-**Slope-prior-guided Adaptive Sonar Projection for Underwater Metric Depth Estimation**
+**Physical-Prior-guided Camera--Sonar Fusion for Underwater Metric Depth Estimation**
 
 Hang Xu, Chen Long, Bing Wang, Hao Chen, and Zhen Dong
 
-SASP combines RGB images, a frozen monocular depth prior and forward-looking sonar
+SPA combines RGB images, a frozen monocular depth prior and forward-looking sonar
 for metric depth estimation. An intensity-guided sonar prior initializes candidate
 elevations. Visual evidence guides elevation refinement and echo rejection, followed
 by projection and depth completion.
