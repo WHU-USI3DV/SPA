@@ -6,7 +6,7 @@ import torch
 from torch.utils.data import DataLoader, Subset
 from slope_depth.models.phase10c_v6r6b.model import Phase10CV6R6BModel
 from slope_depth.data.sonarsweep import SonarSweepDataset, collate_samples
-from slope_depth.evaluation.metrics import DepthMetrics, metric_mask
+from slope_depth.evaluation.metrics import DepthMetrics, metric_mask, radial_to_z_factor
 KEYS = ('rgb_crop','rgb_full','sonar','K_crop','T_cam_from_sonar','range_max_m','hfov_rad','vfov_rad','crop_box_xyxy')
 def seed(value):
     random.seed(value); np.random.seed(value); torch.manual_seed(value); torch.cuda.manual_seed_all(value)
@@ -27,12 +27,26 @@ def restore(net,path):
     if unexpected or any(not k.startswith('frontend.') for k in missing): raise RuntimeError((missing,unexpected))
     return payload
 @torch.no_grad()
-def evaluate(net,batches,device):
-    net.eval(); metrics=DepthMetrics(); frames=0
+def evaluate(net, batches, device, *, depth_axis="radial"):
+    """Keep radial validation for checkpoint selection. Test explicitly selects z."""
+    if depth_axis not in ("z", "radial"):
+        raise ValueError(depth_axis)
+    net.eval()
+    metrics = DepthMetrics()
+    frames = empty_frames = 0
     for batch in batches:
-        result=forward(net,batch,device)
-        mask=metric_mask(result.target,result.valid_mask,.5,4.5)
-        if not mask.any(): raise RuntimeError('No valid evaluation pixels')
-        metrics.update(result.prediction,result.target,mask); frames+=len(batch['scene_id'])
-    if not frames: raise RuntimeError('Empty evaluation split')
-    return dict(metrics.result(),frames=frames)
+        result = forward(net, batch, device)
+        pred, target = result.prediction, result.target
+        mask = metric_mask(target, result.valid_mask, 0.5, 4.5)
+        frames += len(batch["scene_id"])
+        empty_frames += int((~mask.flatten(1).any(dim=1)).sum())
+        if depth_axis == "z":
+            factor = radial_to_z_factor(batch["K_crop"].to(target), *target.shape[-2:])
+            pred, target = pred * factor, target * factor
+        metrics.update(pred, target, mask)
+    if not frames:
+        raise RuntimeError("Empty evaluation split")
+    if not metrics.count:
+        raise RuntimeError("No valid evaluation pixels in split")
+    return dict(metrics.result(), frames=frames, empty_frames=empty_frames,
+                depth_axis=depth_axis, radial_mask_m=[0.5, 4.5])

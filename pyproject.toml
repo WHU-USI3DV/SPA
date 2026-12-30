@@ -6,9 +6,11 @@ name = "sasp-depth"
 version = "0.1.0"
 readme = "README.md"
 license = {file = "LICENSE"}
-description = "Slope-prior-guided Adaptive Sonar Projection for underwater metric depth estimation"
+description = "SPA (Slope Prior Adjustment) for underwater metric depth estimation via camera-sonar fusion"
 requires-python = ">=3.10"
 dynamic = ["dependencies"]
+[project.urls]
+Repository = "https://github.com/WHU-USI3DV/SPA"
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
 [tool.setuptools.packages.find]

@@ -38,7 +38,7 @@ def _scene_paths(root: Path, split: str, sample_list: str | Path | None=None) ->
     return paths
 
 class SonarSweepDataset(Dataset):
-    """SonarSweep data loader for the SASP crop/full-RGB input contract."""
+    """SonarSweep data loader for the SPA crop/full-RGB input contract."""
 
     def __init__(self, root: str | Path=DATA_ROOT, split: str='train_60', *, sample_list: str | Path | None=None, load_targets: bool=True) -> None:
         self.root = Path(root).expanduser().resolve()

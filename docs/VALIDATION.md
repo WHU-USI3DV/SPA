@@ -20,3 +20,11 @@ These are bounded compatibility checks. Full retraining, full fixed-test evaluat
 of the extracted code, and installation in a fresh environment have not been run.
 The migration used the existing Python 3.9 environment; the package metadata targets
 Python 3.10+. The README's clean-install workflow still needs independent validation.
+
+## Optical-axis evaluation
+
+Replaying the archived O+E predictions through the evaluation loop on CPU
+matched all 2,622 frame IDs in the test list. Two frames had empty radial
+masks. The remaining 44,459,976 pixels yielded RMSE 0.238970 m, MAE 0.126935 m,
+AbsRel 0.052563 and δ₁ 0.964883. This check exercises the metric conversion
+and aggregation using stored outputs. It does not rerun the network.

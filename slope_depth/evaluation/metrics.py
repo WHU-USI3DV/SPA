@@ -12,6 +12,18 @@ def metric_mask(target: Tensor, dataset_mask: Tensor, minimum=None, maximum=None
         mask &= target <= maximum
     return mask
 
+def radial_to_z_factor(K_crop: Tensor, height: int, width: int) -> Tensor:
+    """Return the optical-axis component of each unit camera ray (B,1,H,W)."""
+    v, u = torch.meshgrid(torch.arange(height, device=K_crop.device),
+                          torch.arange(width, device=K_crop.device), indexing="ij")
+    pixels = torch.stack((u, v, torch.ones_like(u))).reshape(3, -1).to(K_crop)
+    rays = torch.linalg.solve(K_crop, pixels)
+    factor = rays[:, 2] / torch.linalg.vector_norm(rays, dim=1)
+    if not torch.isfinite(factor).all() or (factor <= 0).any():
+        raise ValueError("Invalid camera rays for depth evaluation")
+    return factor.reshape(-1, 1, height, width)
+
+
 class DepthMetrics:
     """Pixel-weighted metrics with an exact pixel absolute-error P90."""
 

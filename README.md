@@ -1,18 +1,32 @@
-# SPA
+# SPA · Slope Prior Adjustment
 
-**Physical-Prior-guided Camera--Sonar Fusion for Underwater Metric Depth Estimation**
+**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation**
 
-Hang Xu, Chen Long, Bing Wang, Hao Chen, and Zhen Dong
+Hang Xu, Chen Long, Bing Wang, and Zhen Dong
 
-SPA combines RGB images, a frozen monocular depth prior and forward-looking sonar
-for metric depth estimation. An intensity-guided sonar prior initializes candidate
-elevations. Visual evidence guides elevation refinement and echo rejection, followed
-by projection and depth completion.
+A forward-looking sonar measures range and bearing but leaves elevation
+ambiguous. SPA uses the relationship between echo intensity and local surface
+slope to initialize elevation hypotheses. Visual structure from a frozen
+Depth Anything 3 model guides angle refinement and echo selection. The
+refined projections preserve measured ranges and provide metric anchors
+for dense depth recovery in the shared field of view.
 
-This implementation provides the paper model, training-cache generation, single-run
-training and depth evaluation. Internal module names are retained for checkpoint
-compatibility. This release implements the extended-data configuration in
-`configs/paper.json` and the three split lists in `splits/`.
+## Paper results
+
+| Training → test | RMSE (m) ↓ | MAE (m) ↓ | AbsRel ↓ | δ₁ ↑ |
+| --- | ---: | ---: | ---: | ---: |
+| O → O | 0.1566 | 0.0932 | 0.0462 | 0.9859 |
+| O+E → O+E | 0.2390 | 0.1269 | 0.0526 | 0.9649 |
+
+O denotes the original SonarSweep dataset. E adds four simulated scenes,
+including tests on unseen UW-Harbor and remounted sonar configurations.
+The remounted subset shares camera poses with the combined training set.
+
+**The supplied configuration and split lists target O+E → O+E.**
+O → O uses a separately trained model. The paper also evaluates 3D surfaces
+and zero-shot transfer to real underwater observations on UMDD. The scripts
+here cover training-cache generation, training and simulated depth evaluation.
+Internal module names are retained for checkpoint compatibility.
 
 ## Installation
 
@@ -33,7 +47,7 @@ git -C ../Depth-Anything-3 checkout 41736238f5bced4debf3f2a12375d2466874866d
 pip install -e ../Depth-Anything-3
 ```
 
-Run the commands below from the SASP repository root. Installation into a fresh
+Run the commands below from the SPA repository root. Installation into a fresh
 environment has not yet been validated; see [validation notes](docs/VALIDATION.md).
 
 ## Pretrained weights
@@ -61,17 +75,18 @@ bbea5b0b3ee389849cffa7ddae89de064a90abd2b055fc5aa99aac68db324776
 be used by changing `dav3_checkpoint`. DA3 weights are not included in the source
 release; `weights/` is ignored by Git.
 
-### SASP paper checkpoint
+### SPA paper checkpoint
 
-The paper checkpoint is distributed separately from the source code. Place
-`sasp_best.pth` in `pretrained/` and verify it with:
+The O+E checkpoint is a separate asset. Its original filename is
+`sasp_best.pth` for compatibility. Place it in `pretrained/` and verify it with:
 
 ```bash
 (cd pretrained && sha256sum -c SHA256SUMS)
 ```
 
-The release asset is prepared locally; a public download URL has not been assigned
-yet. See [checkpoint details](pretrained/README.md). The inference export contains
+The repository contains the checksum only. Evaluation of the paper checkpoint
+requires the separate weights. You can also [train from scratch](#train-from-scratch).
+See [checkpoint details](pretrained/README.md). The inference export contains
 all 218 original parameter tensors unchanged and omits optimizer states and
 machine-specific training metadata. The frozen DA3 weights are required separately.
 
@@ -86,9 +101,9 @@ Paths are relative to the working directory unless absolute.
 | --- | --- |
 | `data_root` | `data/SonarSweep`, dataset root |
 | `dav3_checkpoint` | `weights/da3_metric_large/model.safetensors` |
-| `train_split` | `train_mount5000`, 8,146 scenes |
-| `val_split` | `val_mount5000`, 2,118 scenes |
-| Fixed test | `test_mount5200_20260922`, 2,622 scenes |
+| `train_split` | `train_mount5000`, 8,146 frames |
+| `val_split` | `val_mount5000`, 2,118 frames |
+| Fixed test | `test_mount5200_20260922`, 2,622 frames |
 | `batch_size`, `workers` | Training batch size and loading workers |
 
 Place the included split lists at the dataset root (replace the destination below
@@ -126,7 +141,7 @@ extrinsics, range/FOV and crop coordinates.
 
 ## Evaluate the paper checkpoint
 
-No training caches are needed for testing:
+With the O+E checkpoint, DA3 weights and dataset in place, run:
 
 ```bash
 python test.py --config configs/user.json \
@@ -135,11 +150,21 @@ python test.py --config configs/user.json \
 ```
 
 `--checkpoint` defaults to `pretrained/sasp_best.pth`; `--device` defaults to
-`cuda`. Add `--limit 1` for a short loading check. Metrics are pixel-weighted RMSE,
-MAE, AbsRel, delta1/2/3, absolute-error P90 and bad-pixel percentages at 0.10/0.20 m,
-over valid targets in 0.5–4.5 m. Output JSON includes frame and valid-pixel counts
-and a partial-evaluation flag. Nonfinite predictions and empty evaluation masks
-raise errors. There is no visualization or 3D evaluation entry point.
+`cuda`. Add `--limit 1` for a short loading check. No training caches are needed for testing.
+
+The default `--depth-axis z` computes errors along the camera optical axis.
+First, the dataset mask is intersected with the inclusive **radial** ground-truth
+range of 0.5–4.5 m. For each pixel, both radial distances are multiplied by
+the z component of the unit camera ray derived from that frame’s cropped
+intrinsics. Metrics are pooled over valid pixels. Use `--depth-axis radial`
+for the original radial evaluation (O+E RMSE 0.2492 m, MAE 0.1325 m).
+
+The JSON records the depth convention, frame and pixel counts, partial-run
+flag, RMSE, MAE, AbsRel, δ₁–δ₃, absolute-error P90 and bad-pixel percentages
+at 0.10 and 0.20 m. Two of the 2,622 O+E frames have no pixels in the mask.
+They count toward the frame total and contribute no errors. The complete
+split contains 44,459,976 valid pixels. Nonfinite predictions and splits
+with no valid pixels raise errors.
 
 ## Train from scratch
 
@@ -181,7 +206,7 @@ The first 64 optimizer steps train the outlier branch; subsequent steps optimize
 the joint network. The objective is depth MSE + 0.1 shape loss + 0.1 outlier BCE;
 during warmup only outlier BCE contributes. The DA3 frontend stays frozen.
 
-Validation RMSE in 0.5–4.5 m selects `best.pth`; `last.pth` stores the latest epoch.
+Validation radial RMSE in 0.5–4.5 m selects `best.pth`; `last.pth` stores the latest epoch.
 The fixed test split does not select checkpoints. Output directories must be new.
 The minimal entry points do not provide resuming, experiment queues or ablations.
 
@@ -210,14 +235,14 @@ it during actual training. Smoke checkpoints are labeled in their payloads.
 
 ## Citation
 
-Manuscript: **SASP: Slope-prior-guided Adaptive Sonar Projection for Underwater
-Metric Depth Estimation**, Hang Xu, Chen Long, Bing Wang, Hao Chen and Zhen Dong.
-Publication metadata and the paper URL will be added when available.
+Hang Xu, Chen Long, Bing Wang, and Zhen Dong.
+**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation.** Manuscript.
+
 Software citation metadata is provided in [CITATION.cff](CITATION.cff).
 
 ## License and acknowledgements
 
-SASP-authored code is released under the [MIT License](LICENSE).
+SPA-authored code is released under the [MIT License](LICENSE).
 The included DPT implementation retains ByteDance's Apache-2.0 license and
 copyright notice. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
 [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt). DA3 weights and external datasets
