@@ -8,6 +8,23 @@ from slope_depth.models.phase10c_v6r6b.model import Phase10CV6R6BModel
 from slope_depth.data.sonarsweep import SonarSweepDataset, collate_samples
 from slope_depth.evaluation.metrics import DepthMetrics, metric_mask, radial_to_z_factor
 KEYS = ('rgb_crop','rgb_full','sonar','K_crop','T_cam_from_sonar','range_max_m','hfov_rad','vfov_rad','crop_box_xyxy')
+
+PROTOCOLS = {
+    "train_60": ("val_20", "test_20", "pretrained/spa_o.pth"),
+    "train_mount5000": ("val_mount5000", "test_mount5200_20260922", "pretrained/spa_oe.pth"),
+}
+
+
+def protocol(config):
+    train = config["train_split"]
+    if train not in PROTOCOLS:
+        raise ValueError("Expected train_60 or train_mount5000")
+    val, test, checkpoint = PROTOCOLS[train]
+    if config["val_split"] != val or config.get("test_split", test) != test:
+        raise ValueError("Inconsistent train, validation and test splits")
+    return test, config.get("checkpoint", checkpoint)
+
+
 def seed(value):
     random.seed(value); np.random.seed(value); torch.manual_seed(value); torch.cuda.manual_seed_all(value)
 def model(config, device):

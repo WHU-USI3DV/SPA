@@ -55,5 +55,7 @@
       "outlier_warmup_steps": 64,
       "outlier_filter": true
     }
-  }
+  },
+  "test_split": "test_mount5200_20260922",
+  "checkpoint": "pretrained/spa_oe.pth"
 }

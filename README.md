@@ -1,6 +1,6 @@
 # SPA · Slope Prior Adjustment
 
-**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation**
+**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation** · arXiv (link pending) <!-- [arXiv](ARXIV_URL) -->
 
 Hang Xu, Chen Long, Bing Wang, and Zhen Dong
 
@@ -22,8 +22,10 @@ O denotes the original SonarSweep dataset. E adds four simulated scenes,
 including tests on unseen UW-Harbor and remounted sonar configurations.
 The remounted subset shares camera poses with the combined training set.
 
-**The supplied configuration and split lists target O+E → O+E.**
-O → O uses a separately trained model. The paper also evaluates 3D surfaces
+**O → O is the main benchmark and the default configuration.**
+Use `configs/o.json` for O and `configs/paper.json` for O+E. Each configuration
+specifies the training, validation and test splits, outlier prior and checkpoint.
+The paper also evaluates 3D surfaces
 and zero-shot transfer to real underwater observations on UMDD. The scripts
 here cover training-cache generation, training and simulated depth evaluation.
 Internal module names are retained for checkpoint compatibility.
@@ -71,46 +73,41 @@ The paper frontend checksum is:
 bbea5b0b3ee389849cffa7ddae89de064a90abd2b055fc5aa99aac68db324776
 ```
 
-`configs/paper.json` defaults to this relative path. An existing external file can
+Each configuration defaults to this relative path. An existing external file can
 be used by changing `dav3_checkpoint`. DA3 weights are not included in the source
 release; `weights/` is ignored by Git.
 
-### SPA paper checkpoint
+### SPA checkpoints
 
-The O+E checkpoint is a separate asset. Its original filename is
-`sasp_best.pth` for compatibility. Place it in `pretrained/` and verify it with:
+Download the checkpoint for your protocol from [Release v0.2.0](https://github.com/WHU-USI3DV/SPA/releases/tag/v0.2.0)
+and save it to `pretrained/`. Both models require the separate DA3 weights above.
 
-```bash
-(cd pretrained && sha256sum -c SHA256SUMS)
-```
+| Protocol | Download | Configuration | Train / validation / test frames |
+| --- | --- | --- | --- |
+| **O → O** | [spa_o.pth](https://github.com/WHU-USI3DV/SPA/releases/download/v0.2.0/spa_o.pth) | `configs/o.json` | 4,646 / 1,518 / 1,522 |
+| O+E → O+E | [spa_oe.pth](https://github.com/WHU-USI3DV/SPA/releases/download/v0.2.0/spa_oe.pth) | `configs/paper.json` | 8,146 / 2,118 / 2,622 |
 
-The repository contains the checksum only. Evaluation of the paper checkpoint
-requires the separate weights. You can also [train from scratch](#train-from-scratch).
-See [checkpoint details](pretrained/README.md). The inference export contains
-all 218 original parameter tensors unchanged and omits optimizer states and
-machine-specific training metadata. The frozen DA3 weights are required separately.
+Verify downloaded files with `(cd pretrained && sha256sum -c --ignore-missing SHA256SUMS)`.
+See [checkpoint details](pretrained/README.md).
 
 ## Dataset and configuration
 
-Provide the SonarSweep-format dataset separately; images, sonar observations and
-ground truth are not included. Copy `configs/paper.json` to `configs/user.json`
-and edit `data_root` and `dav3_checkpoint`. `configs/user.json` is ignored by Git.
-Paths are relative to the working directory unless absolute.
+**Original dataset (O)** uses the SonarSweep data and its original splits.
+The main experiment requires only O.
 
-| Configuration field | Default / purpose |
-| --- | --- |
-| `data_root` | `data/SonarSweep`, dataset root |
-| `dav3_checkpoint` | `weights/da3_metric_large/model.safetensors` |
-| `train_split` | `train_mount5000`, 8,146 frames |
-| `val_split` | `val_mount5000`, 2,118 frames |
-| Fixed test | `test_mount5200_20260922`, 2,622 frames |
-| `batch_size`, `workers` | Training batch size and loading workers |
+**Additional scenes (E)** · Download link pending. <!-- [Download E](E_DATASET_URL) -->
+The combined experiment requires both O and E.
 
-Place the included split lists at the dataset root (replace the destination below
-with your configured dataset root):
+Set `data_root` and `dav3_checkpoint` in your chosen configuration if you use
+different paths. Relative paths start at the repository root. The default
+dataset root is `data/SonarSweep`. Place the corresponding lists there after
+checking any existing files for differences.
 
 ```bash
-cp splits/*.txt data/SonarSweep/
+# O
+cp -n splits/{train_60,val_20,test_20}.txt data/SonarSweep/
+# O+E
+cp -n splits/{train_mount5000,val_mount5000,test_mount5200_20260922}.txt data/SonarSweep/
 ```
 
 Each line is a scene directory relative to `data_root`. Each scene contains:
@@ -139,18 +136,18 @@ GT depth and validity masks are used for supervision and evaluation, outside the
 model's prediction inputs. The model receives RGB, sonar, camera intrinsics,
 extrinsics, range/FOV and crop coordinates.
 
-## Evaluate the paper checkpoint
-
-With the O+E checkpoint, DA3 weights and dataset in place, run:
+## Evaluate the paper checkpoints
 
 ```bash
-python test.py --config configs/user.json \
-  --checkpoint pretrained/sasp_best.pth \
-  --split test_mount5200_20260922 --output test_metrics.json
+# Main benchmark (O → O)
+python test.py --config configs/o.json --output test_o.json
+
+# Combined experiment (O+E → O+E)
+python test.py --config configs/paper.json --output test_oe.json
 ```
 
-`--checkpoint` defaults to `pretrained/sasp_best.pth`; `--device` defaults to
-`cuda`. Add `--limit 1` for a short loading check. No training caches are needed for testing.
+Use `--checkpoint` or `--split` to override the configuration. The default
+device is CUDA. Add `--limit 1` for a short loading check. No training caches are needed for testing.
 
 The default `--depth-axis z` computes errors along the camera optical axis.
 First, the dataset mask is intersected with the inclusive **radial** ground-truth
@@ -168,17 +165,32 @@ with no valid pixels raise errors.
 
 ## Train from scratch
 
-### Generate training supervision
+Run the commands for your chosen protocol. Each cache is generated only
+from its training list. Keep the cache and run directories separate.
+
+### O → O (main benchmark)
 
 ```bash
-python prepare_cache.py --config configs/user.json --output cache/paper --device cuda
+python prepare_cache.py --config configs/o.json --output cache/o --device cuda
+python train.py --config cache/o/train_config.json --output runs/o --device cuda
+python test.py --config cache/o/train_config.json --checkpoint runs/o/best.pth --output runs/o/test_metrics.json
 ```
 
-The output directory must be new. Only `train_mount5000` is read. The program
-builds finite surface segments, fixed supervision pools and sonar range envelopes:
+### O+E → O+E
+
+```bash
+python prepare_cache.py --config configs/paper.json --output cache/oe --device cuda
+python train.py --config cache/oe/train_config.json --output runs/oe --device cuda
+python test.py --config cache/oe/train_config.json --checkpoint runs/oe/best.pth --output runs/oe/test_metrics.json
+```
+
+### Training details
+
+The cache generator builds finite surface segments, supervision pools and sonar
+range envelopes. The O cache has the following layout.
 
 ```text
-cache/paper/
+cache/o/
   rule/manifest.json
   rule/frames/*.npz
   outlier/manifest.json
@@ -194,12 +206,6 @@ The generator hashes the DA3 file but does not run its network. Regenerate cache
 when changing input data, calibration or geometry/supervision settings. If moving
 the cache, update manifest paths in `train_config.json`.
 
-### Run training
-
-```bash
-python train.py --config cache/paper/train_config.json --output runs/paper --device cuda
-```
-
 Defaults use 25 epochs, batch size 4, AdamW (learning rate 0.0002, weight decay
 0.01), StepLR every 10 epochs with factor 0.1, and gradient clipping at 1.
 The first 64 optimizer steps train the outlier branch; subsequent steps optimize
@@ -209,13 +215,6 @@ during warmup only outlier BCE contributes. The DA3 frontend stays frozen.
 Validation radial RMSE in 0.5–4.5 m selects `best.pth`; `last.pth` stores the latest epoch.
 The fixed test split does not select checkpoints. Output directories must be new.
 The minimal entry points do not provide resuming, experiment queues or ablations.
-
-Evaluate a newly trained checkpoint using:
-
-```bash
-python test.py --config cache/paper/train_config.json \
-  --checkpoint runs/paper/best.pth --output runs/paper/test_metrics.json
-```
 
 For a smoke check, add `--limit 1` to cache generation, training and testing, and
 `--epochs 1` to training. A partial cache cannot cover the full training split.
@@ -231,7 +230,7 @@ it during actual training. Smoke checkpoints are labeled in their payloads.
 - `slope_depth/models/phase10c_v6r6b/`: paper model and network entry point
 - `slope_depth/models/phase9g/`: frozen frontend, geometry and completion
 - `slope_depth/engine/`: losses and supervision geometry
-- `splits/`: the configuration's train, validation and fixed-test lists
+- `splits/`: train, validation and fixed-test lists for both protocols
 
 ## Citation
 

@@ -1,16 +1,13 @@
-# SPA checkpoint (O+E)
+# SPA checkpoints
 
-The O+E inference export retains the filename `sasp_best.pth`. Place it in this
-directory. The binary is excluded from Git and must be obtained separately.
+Download [v0.2.0](https://github.com/WHU-USI3DV/SPA/releases/tag/v0.2.0) assets
+into this directory. Use `spa_o.pth` with `configs/o.json` for the original
+benchmark and `spa_oe.pth` with `configs/paper.json` for combined training.
+The latter is byte-identical to the earlier `sasp_best.pth` export.
 
-- Selected training epoch: index 024 (the 25th epoch), chosen by validation radial RMSE.
-- File format: PyTorch dictionary with `state_dict`, `epoch`, and `format`.
-- Export: inference-only, 218 tensors exactly matching the research checkpoint.
-- Integrity: run `sha256sum -c SHA256SUMS` from this directory.
-- Frozen frontend: download DA3METRIC-LARGE separately as described in the root README.
+Each checkpoint was selected by validation radial RMSE at epoch index 24.
+The export includes `state_dict`, `epoch` and `format`. All 218 parameter
+tensors match the respective training checkpoint exactly. Download the frozen
+DA3 frontend separately as described in the [README](../README.md).
 
-After configuring dataset and DA3 paths, run from the repository root:
-
-```bash
-python test.py --config configs/user.json --output test_metrics.json
-```
+Run `sha256sum -c --ignore-missing SHA256SUMS` here to check the downloaded files.

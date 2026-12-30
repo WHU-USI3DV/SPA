@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
 import torch
-from runtime import KEYS,loader
+from runtime import KEYS,loader,protocol
 from slope_depth.models.phase10c_v6r6b.config import Phase10CV6R6BConfig
 from slope_depth.models.phase9g.supported_surface import sample_sources
 from slope_depth.engine.phase10c_v6r3_reference import build_reference
@@ -16,9 +16,9 @@ def sha(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def write(path,obj): path.write_text(json.dumps(obj,indent=2))
 @torch.no_grad()
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--config',default='configs/paper.json'); p.add_argument('--output',required=True); p.add_argument('--limit',type=int,default=0); p.add_argument('--device',default='cuda')
+    p=argparse.ArgumentParser(); p.add_argument('--config',default='configs/o.json'); p.add_argument('--output',required=True); p.add_argument('--limit',type=int,default=0); p.add_argument('--device',default='cuda')
     a=p.parse_args(); c=json.loads(Path(a.config).read_text()); options=Phase10CV6R6BConfig(**c['model_options']['phase10c_v6r6b'])
-    if c['train_split']!= 'train_mount5000': raise ValueError('This release uses the paper training split train_mount5000')
+    protocol(c)
     torch.set_num_threads(1); root=Path(a.output).resolve(); root.mkdir(parents=True,exist_ok=False)
     for kind in ('rule','outlier'): (root/kind/'frames').mkdir(parents=True)
     entries={'rule':[],'outlier':[]}; cc=dict(c,batch_size=1,workers=0)

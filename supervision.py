@@ -5,12 +5,12 @@ import numpy as np
 import torch
 from slope_depth.engine.phase10c_v6r3_cache import input_digest
 class Cache:
-    def __init__(self,path,digest,keys,config,frontend):
+    def __init__(self,path,digest,keys,config,frontend,train_split):
         self.root=Path(path).resolve().parent
         raw=Path(path).read_bytes()
         if hashlib.sha256(raw).hexdigest()!=digest: raise RuntimeError('Cache manifest hash mismatch')
         m=json.loads(raw)
-        if m['status']!='complete' or m['split']!='train_mount5000' or m['fixed_test_accessed']: raise RuntimeError('Training-only cache required')
+        if m['status']!='complete' or m['split']!=train_split or m['fixed_test_accessed']: raise RuntimeError('Training-only cache required')
         if 'frontend_sha256' in m and m['frontend_sha256']!=frontend: raise RuntimeError('Frontend mismatch')
         if 'geometry_options' in m and m['geometry_options']!={k:getattr(config,k) for k in ('boundary_m','theta_sign','n_source')}: raise RuntimeError('Geometry mismatch')
         if 'margin_m' in m and m['margin_m']!=config.outlier_margin_m: raise RuntimeError('Margin mismatch')
@@ -35,5 +35,5 @@ class Cache:
         return out
 def attach(net,config):
     c=config['r6b_execution']
-    net.rule_cache=Cache(c['rule_cache_manifest'],c['rule_cache_sha256'],('segments','segment_valid','q0','pool1','pool2'),net.config,net.frontend_hash)
-    net.outlier_cache=Cache(c['outlier_cache_manifest'],c['outlier_cache_sha256'],('r_min','r_max','count'),net.config,net.frontend_hash)
+    net.rule_cache=Cache(c['rule_cache_manifest'],c['rule_cache_sha256'],('segments','segment_valid','q0','pool1','pool2'),net.config,net.frontend_hash,config['train_split'])
+    net.outlier_cache=Cache(c['outlier_cache_manifest'],c['outlier_cache_sha256'],('r_min','r_max','count'),net.config,net.frontend_hash,config['train_split'])

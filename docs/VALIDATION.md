@@ -28,3 +28,12 @@ matched all 2,622 frame IDs in the test list. Two frames had empty radial
 masks. The remaining 44,459,976 pixels yielded RMSE 0.238970 m, MAE 0.126935 m,
 AbsRel 0.052563 and δ₁ 0.964883. This check exercises the metric conversion
 and aggregation using stored outputs. It does not rerun the network.
+
+Replaying the O predictions with the same evaluator matched all 1,522 test
+IDs and 27,872,715 valid pixels. RMSE was 0.156558 m, MAE 0.093193 m,
+AbsRel 0.046202 and δ₁ 0.985882. Both inference exports were checked against
+their respective training checkpoints. All 218 tensors matched in each case.
+
+For both configurations, a CPU smoke test generated a one-frame cache, ran
+one optimizer step and validation, and evaluated the corresponding inference
+export on one test frame. Full retraining was not repeated.
