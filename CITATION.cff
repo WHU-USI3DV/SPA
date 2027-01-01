@@ -19,6 +19,7 @@ version: 0.2.0
 license: MIT
 preferred-citation:
   type: unpublished
+  url: "https://arxiv.org/abs/2612.48226"
   title: "Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation"
   authors:
     - family-names: Xu

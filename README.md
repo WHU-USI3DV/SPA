@@ -1,6 +1,6 @@
 # SPA · Slope Prior Adjustment
 
-**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation** · arXiv (link pending) <!-- [arXiv](ARXIV_URL) -->
+**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation** · [arXiv](https://arxiv.org/abs/2612.48226)
 
 Hang Xu, Chen Long, Bing Wang, and Zhen Dong
 
@@ -235,7 +235,7 @@ it during actual training. Smoke checkpoints are labeled in their payloads.
 ## Citation
 
 Hang Xu, Chen Long, Bing Wang, and Zhen Dong.
-**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation.** Manuscript.
+**Physical-Prior-Guided Camera–Sonar Fusion for Underwater Metric Depth Estimation.** [arXiv:2612.48226](https://arxiv.org/abs/2612.48226).
 
 Software citation metadata is provided in [CITATION.cff](CITATION.cff).
 
